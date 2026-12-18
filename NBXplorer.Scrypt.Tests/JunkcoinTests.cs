@@ -87,6 +87,27 @@ namespace NBXplorer.Scrypt.Tests
 			Assert.Equal(p2sh.GetDestinationAddress(Luckycoin.Instance.Mainnet).ToString(), p2sh.GetDestinationAddress(Main).ToString());
 		}
 
+		// As for Bellscoin: no mined parent coinbase found with a witness, so a real block's is given the 32-byte reserved
+		// value of a Litecoin coinbase; it reads back with the same hashes.
+		[Theory]
+		[InlineData(173004)]
+		[InlineData(1267800)]
+		public void AParentCoinbaseWithAWitnessParses(int height)
+		{
+			var block = Assert.IsType<AuxPowBlock>(Block.Load(Raw(height), Main));
+			Assert.False(block.AuxPow.Transactions.HasWitness);
+			var txid = block.AuxPow.Transactions.GetHash();
+			block.AuxPow.Transactions.Inputs[0].WitScript = new WitScript(new[] { new byte[32] }, true);
+			var bytes = block.ToBytes();
+			Assert.Equal(Raw(height).Length + 2 + 1 + 1 + 32, bytes.Length);
+
+			var read = Assert.IsType<AuxPowBlock>(Block.Load(bytes, Main));
+			Assert.True(read.AuxPow.Transactions.HasWitness);
+			Assert.Equal(txid, read.AuxPow.Transactions.GetHash());
+			Assert.Equal(block.GetHash(), read.GetHash());
+			Assert.Equal(block.Transactions.Select(t => t.GetHash()), read.Transactions.Select(t => t.GetHash()));
+		}
+
 		[Theory]
 		[MemberData(nameof(MainnetBlocks))]
 		public void ParsesRealMainnetBlocks(int height, string hash)

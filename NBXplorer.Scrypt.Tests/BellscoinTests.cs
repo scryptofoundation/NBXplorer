@@ -126,6 +126,30 @@ namespace NBXplorer.Scrypt.Tests
 			}
 		}
 
+		// The parent chain (Litecoin) has segwit, so a merge-mined block's parent coinbase may carry a witness, which Bells
+		// Core reads. No mined block sampled has one (pools send the coinbase without it), so a real block's parent coinbase is given the 32-byte reserved value a Litecoin coinbase holds. The txid,
+		// and so the merkle branch and the block hash, do not change, and the block reads back the same.
+		[Theory]
+		[InlineData(144000)]
+		[InlineData(1366000)]
+		public void AParentCoinbaseWithAWitnessParses(int height)
+		{
+			var block = Assert.IsType<AuxPowBlock>(Block.Load(Raw(height), Main));
+			Assert.False(block.AuxPow.Transactions.HasWitness);
+			var txid = block.AuxPow.Transactions.GetHash();
+			block.AuxPow.Transactions.Inputs[0].WitScript = new WitScript(new[] { new byte[32] }, true);
+			Assert.True(block.AuxPow.Transactions.HasWitness);
+			var bytes = block.ToBytes();
+			Assert.Equal(Raw(height).Length + 2 + 1 + 1 + 32, bytes.Length);
+
+			var read = Assert.IsType<AuxPowBlock>(Block.Load(bytes, Main));
+			Assert.True(read.AuxPow.Transactions.HasWitness);
+			Assert.Equal(txid, read.AuxPow.Transactions.GetHash());
+			Assert.Equal(block.GetHash(), read.GetHash());
+			Assert.Equal(block.Transactions.Select(t => t.GetHash()), read.Transactions.Select(t => t.GetHash()));
+			Assert.True(read.CheckMerkleRoot());
+		}
+
 		[Fact]
 		public void DustAndFeesAreBitcoinCores()
 		{
