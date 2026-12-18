@@ -14,7 +14,10 @@ namespace NBXplorer
 				ChainLoadingTimeout = TimeSpan.FromHours(1),
 				ChainCacheLoadingTimeout = TimeSpan.FromMinutes(2),
 				// SLIP-44 has no Dingocoin entry; wallets use Dogecoin's 3 (Komodo m/44'/3', drongo Coin.java:45)
-				CoinType = NetworkType == ChainName.Mainnet ? new KeyPath("3'") : new KeyPath("1'")
+				CoinType = NetworkType == ChainName.Mainnet ? new KeyPath("3'") : new KeyPath("1'"),
+				// Mainnet shares Dogecoin's genesis; block 1 differs. Regtest is byte-identical to Dogecoin's: nothing tells them apart.
+				CheckChainIdentity = true,
+				Block1Hash = NetworkType == ChainName.Mainnet ? Scrypt.Dingocoin.MainnetBlock1 : null
 			});
 		}
 

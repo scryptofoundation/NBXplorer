@@ -1,4 +1,4 @@
-﻿using NBitcoin;
+using NBitcoin;
 
 namespace NBXplorer
 {
@@ -10,6 +10,8 @@ namespace NBXplorer
 			{
 				MinRPCVersion = 140200,
 				CoinType = networkType == ChainName.Mainnet ? new KeyPath("2'") : new KeyPath("1'"),
+				// Scrypto fork: Luckycoin and Junkcoin mainnet share this magic; the genesis tells them apart.
+				CheckChainIdentity = true,
 			});
 		}
 

@@ -25,6 +25,11 @@ namespace NBXplorer.Scrypt
 		/// <summary>PROTOCOL_VERSION (version.h), Litecoin 0.21's.</summary>
 		public const uint ProtocolVersion = 70015;
 
+		/// <summary>Mainnet block 1 (checkpoint, chainparams.cpp:205); mainnet and testnet share the genesis.</summary>
+		public static readonly uint256 MainnetBlock1 = uint256.Parse("ca55073a54775a1ef78294f53f38a3e02d0654d7417f3cbbe4d28d17d50e07d0");
+		/// <summary>Testnet block 1, from the public testnet's Esplora explorer (research section 2).</summary>
+		public static readonly uint256 TestnetBlock1 = uint256.Parse("ccedee1fa436a1c599c1ad893c29a381aae7b273fe7c1e5a8c3d5e7e5e99915b");
+
 		/// <summary>
 		/// Nodes drop a peer whose user agent contains neither "JKC:3.1.1" nor "JunkcoinCore:4." (net_processing.cpp,
 		/// "Peer version filtering"); this keeps the explorer's agent its own while passing that check.

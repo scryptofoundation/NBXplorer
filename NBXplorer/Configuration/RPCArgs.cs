@@ -139,6 +139,19 @@ namespace NBXplorer.Configuration
 				throw new ConfigException();
 			}
 			logger.LogInformation($"Full node version detected: {capabilities.Version}");
+			if (networkInfo.CheckChainIdentity)
+			{
+				var blocks = blockchainInfo.Result.Value<long>("blocks");
+				var error = await networkInfo.CheckChainIdentityAsync(blocks, height => rpcClient.GetBlockHashAsync(height, cancellation));
+				if (error is not null)
+				{
+					logger.LogError(error);
+					throw new ConfigException();
+				}
+				logger.LogInformation(networkInfo.Block1Hash is not null && blocks >= 1
+					? "The node's genesis and block 1 are this chain's"
+					: "The node's genesis is this chain's");
+			}
 			return capabilities;
 		}
 

@@ -332,6 +332,14 @@ namespace NBXplorer.Backend
 					}
 					Logger.LogInformation($"NBXplorer is correctly whitelisted by the node");
 				}
+				else if (peer is null && network.CheckChainIdentity)
+				{
+					// The RPC node was checked to be on this chain; the P2P peer was not, and its magic may be another
+					// chain's. Index only from the node RPC vouches for.
+					_Connection.Dispose("P2P peer is not the RPC node");
+					Logger.LogError($"{Network.CryptoCode}: the node at the P2P endpoint does not list this explorer as a peer, so it is not the RPC node. This chain shares its magic or genesis with another, so the P2P endpoint must be the RPC node.");
+					throw new ConfigException();
+				}
 				else if (peer is null)
 				{
 					Logger.LogWarning($"{Network.CryptoCode}: The RPC server you are connecting to, doesn't seem to be the same server as the one providing the P2P connection. This is an untested setup and may have non-obvious side effects.");

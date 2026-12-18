@@ -14,7 +14,9 @@ namespace NBXplorer
 				ChainLoadingTimeout = TimeSpan.FromHours(1),
 				ChainCacheLoadingTimeout = TimeSpan.FromMinutes(2),
 				// SLIP-44 lists 743 and 790, but wallets use Bitcoin's 0' (drongo Coin.java:34); 1' off mainnet
-				CoinType = NetworkType == ChainName.Mainnet ? new KeyPath("0'") : new KeyPath("1'")
+				CoinType = NetworkType == ChainName.Mainnet ? new KeyPath("0'") : new KeyPath("1'"),
+				// Mainnet shares Litecoin's magic, testnet Dogecoin testnet's; the genesis tells them apart.
+				CheckChainIdentity = true
 			});
 		}
 

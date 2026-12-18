@@ -112,6 +112,34 @@ namespace NBXplorer
 		/// </summary>
 		public string UserAgentSuffix { get; internal set; }
 
+		/// <summary>
+		/// When true, the indexer refuses a node that is not on this chain: the node's genesis must be this network's,
+		/// and its block 1 must be <see cref="Block1Hash"/> when that is known. Also, the P2P peer must be the RPC node.
+		/// For chains whose magic or genesis another chain shares, where the handshake proves nothing.
+		/// </summary>
+		public bool CheckChainIdentity { get; internal set; }
+
+		/// <summary>Block 1 of this chain, where its genesis is shared with another chain; null when not known.</summary>
+		public uint256 Block1Hash { get; internal set; }
+
+		/// <summary>
+		/// Checks that a node is on this chain, from its block count and its block hash at a height. Returns null when
+		/// it is, or the reason it is not. Only blocks 0 and 1 are asked for.
+		/// </summary>
+		public async System.Threading.Tasks.Task<string> CheckChainIdentityAsync(long nodeBlocks,
+			Func<int, System.Threading.Tasks.Task<uint256>> getBlockHash)
+		{
+			var genesis = await getBlockHash(0);
+			if (genesis != NBitcoinNetwork.GenesisHash)
+				return $"{CryptoCode}: the node's genesis block is {genesis}, not {NBitcoinNetwork.GenesisHash}: it is a node of another chain";
+			if (Block1Hash is null || nodeBlocks < 1)
+				return null;
+			var block1 = await getBlockHash(1);
+			if (block1 != Block1Hash)
+				return $"{CryptoCode}: the node's block 1 is {block1}, not {Block1Hash}: it is a node of another chain that shares this genesis";
+			return null;
+		}
+
 		public override string ToString()
 		{
 			return CryptoCode.ToString();
