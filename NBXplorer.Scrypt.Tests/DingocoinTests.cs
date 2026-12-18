@@ -143,6 +143,18 @@ namespace NBXplorer.Scrypt.Tests
 		}
 
 		[Fact]
+		public void FeeRatesDoNotOverflow()
+		{
+			var builder = Main.CreateTransactionBuilder();
+			var max = builder.StandardTransactionPolicy.MaxTxFee;
+			var min = builder.StandardTransactionPolicy.MinRelayTxFee;
+			Assert.Equal(Money.Coins(1m), min.GetFee(1000));
+			// the largest standard transaction is 100 kB; a 1 MB one must still not overflow
+			Assert.Equal(Money.Coins(10_000_000_000m), max.GetFee(1_000_000));
+			Assert.True(max.GetFee(1_000_000) <= Main.Consensus.MaxSupply);
+		}
+
+		[Fact]
 		public void PsbtTakesAmountsAboveBitcoinsBound()
 		{
 			// 1 billion DINGO is about 11,800 USD: an ordinary amount, far above 21 million.

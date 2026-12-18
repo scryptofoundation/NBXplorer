@@ -23,12 +23,13 @@ namespace NBXplorer.Scrypt
 		public static readonly uint256 MainnetBlock1 = uint256.Parse("594a42d8fe16382085dc982135df72cf8fcea12d34e6efd566e2f9e442e2136f");
 
 		// Anything below 1 DINGO is dust (primitives/transaction.h:201-202); min relay fee 1 DINGO/kB (validation.h:59).
-		// MaxTxFee: 1,000,000 DINGO per byte, about 2,700 USD for a 226-byte payment at 0.0000118 USD (2026-12-18).
+		// MaxTxFee: 10,000 DINGO per byte, 10 million times the relay floor; about 27 USD for a 226-byte payment at
+		// 0.0000118 USD (2026-12-18). Kept low enough that the fee of a 1 MB transaction (1e18 sat) fits a long.
 		public static ScryptConsensusFactory Factory { get; } = new ScryptConsensusFactory(
 			supportWitness: false,
 			dustThreshold: Money.Coins(1m),
 			minRelayTxFee: new FeeRate(Money.Coins(1m), 1000),
-			maxTxFee: new FeeRate(Money.Coins(1_000_000m), 1));
+			maxTxFee: new FeeRate(Money.Coins(10_000m), 1));
 
 		// Dogecoin's genesis coinbase ("Nintondo", 88 COIN), used by all three networks with different headers.
 		const string GenesisMerkleRoot = "696ad20e2dd4365c7459b4a4a5af743d5e92c6da3229e6532cd605f6533f2a5b";
