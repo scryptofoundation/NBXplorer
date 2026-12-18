@@ -95,7 +95,7 @@ namespace NBXplorer.Scrypt.Tests
 			var p2sh = key.Neuter().PubKey.ScriptPubKey.Hash.ScriptPubKey;
 			Assert.Equal(p2sh.GetDestinationAddress(Network.Main).ToString(), p2sh.GetDestinationAddress(Main).ToString());
 			var p2pkh = key.Neuter().PubKey.GetAddress(ScriptPubKeyType.Legacy, Main).ToString();
-			Assert.StartsWith("L", p2pkh);
+			Assert.Contains(p2pkh[0], "KL"); // version 47 (chainparams.cpp:166)
 			Assert.ThrowsAny<FormatException>(() => BitcoinAddress.Create(p2pkh, Litecoin.Instance.Mainnet));
 			var bc1 = key.Neuter().PubKey.GetAddress(ScriptPubKeyType.Segwit, Network.Main).ToString();
 			Assert.ThrowsAny<FormatException>(() => BitcoinAddress.Create(bc1, Main));

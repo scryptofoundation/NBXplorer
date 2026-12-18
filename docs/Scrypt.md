@@ -70,7 +70,7 @@ All four coins are merge-mined (AuxPoW) Dogecoin-family chains. The shared conse
 * **Shared magic.** Mainnet's magic is Litecoin's and testnet's is Dogecoin testnet's, so the handshake cannot tell
   them apart. Wire each chain to its own node.
 * **Bitcoin look-alikes.** Luckycoin uses Bitcoin's xpub and P2SH byte, so one xpub string and one `3...` address
-  are valid on both chains. P2PKH addresses start with `L` and are not valid Litecoin addresses.
+  are valid on both chains. P2PKH addresses start with `K` or `L` and are not valid Litecoin addresses.
 * Merge-mined (AuxPoW) with chain id `0x2013`. The test blocks around height 176,000 carry the chain id without an AuxPoW proof; later ones carry both.
 * No segwit; the bech32 prefixes `lky` and `tlky` only keep `bc1` addresses out.
 * Dust is 0.01 LKY (the soft limit); the minimum relay fee is 0.001 LKY per kB.
