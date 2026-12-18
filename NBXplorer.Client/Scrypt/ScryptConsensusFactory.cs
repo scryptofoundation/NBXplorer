@@ -14,7 +14,7 @@ namespace NBXplorer.Scrypt
 	public class ScryptConsensusFactory : ConsensusFactory
 	{
 		public ScryptConsensusFactory(bool supportWitness, Money dustThreshold, FeeRate minRelayTxFee, FeeRate maxTxFee,
-			byte[] signatureHashPrefix = null)
+			byte[] signatureHashPrefix = null, FeeRate dustRelayFee = null)
 		{
 			if (signatureHashPrefix is not null && signatureHashPrefix.Length != 32)
 				throw new System.ArgumentException("The signature hash prefix is a serialized uint256", nameof(signatureHashPrefix));
@@ -23,6 +23,7 @@ namespace NBXplorer.Scrypt
 			MinRelayTxFee = minRelayTxFee;
 			MaxTxFee = maxTxFee;
 			SignatureHashPrefix = signatureHashPrefix;
+			DustRelayFee = dustRelayFee;
 		}
 
 		public bool SupportWitness { get; }
@@ -30,8 +31,10 @@ namespace NBXplorer.Scrypt
 		/// 32 bytes hashed before the legacy signature preimage (Luckycoin's chain id), or null for Bitcoin's hash.
 		/// </summary>
 		public byte[] SignatureHashPrefix { get; }
-		/// <summary>The coin's own dust rule: outputs below this are not relayed.</summary>
+		/// <summary>The coin's own flat dust rule: outputs below this are not relayed. Unused when <see cref="DustRelayFee"/> is set.</summary>
 		public Money DustThreshold { get; }
+		/// <summary>Bitcoin's dust rule at this fee rate instead of a flat threshold (DUST_RELAY_TX_FEE), or null.</summary>
+		public FeeRate DustRelayFee { get; }
 		public FeeRate MinRelayTxFee { get; }
 		public FeeRate MaxTxFee { get; }
 
@@ -81,6 +84,74 @@ namespace NBXplorer.Scrypt
 		public ScryptTransaction(ScryptConsensusFactory factory) { _factory = factory; }
 		public override ConsensusFactory GetConsensusFactory() => _factory;
 
+		// A transaction with no inputs and no witness (Junkcoin's first HogEx, at the MWEB height, sent without MWEB
+		// data) starts with an empty input list, which reads like a segwit marker. Read it as the witness form first,
+		// as the node's own parser does; if that fails, read it again as a plain transaction with no inputs.
+		public override void ReadWrite(BitcoinStream stream)
+		{
+			if (stream.Serializing)
+			{
+				if (Inputs.Count == 0 && Outputs.Count > 0)
+				{
+					WriteWithoutInputs(stream);
+					return;
+				}
+				base.ReadWrite(stream);
+				return;
+			}
+			if (!_factory.SupportWitness || !stream.Inner.CanSeek)
+			{
+				base.ReadWrite(stream);
+				return;
+			}
+			var start = stream.Inner.Position;
+			try
+			{
+				base.ReadWrite(stream);
+				return;
+			}
+			catch (System.FormatException)
+			{
+				stream.Inner.Position = start;
+				Inputs.Clear();
+				Outputs.Clear();
+				ReadWithoutInputs(stream);
+			}
+		}
+
+		void ReadWithoutInputs(BitcoinStream stream)
+		{
+			uint version = 0;
+			stream.ReadWrite(ref version);
+			if (VarInt.StaticRead(stream) != 0)
+				throw new System.FormatException("Not a transaction without inputs");
+			var count = VarInt.StaticRead(stream);
+			if (count == 0)
+				throw new System.FormatException("A transaction without inputs must have outputs");
+			for (ulong i = 0; i < count; i++)
+			{
+				var output = _factory.CreateTxOut();
+				output.ReadWrite(stream);
+				Outputs.Add(output);
+			}
+			uint lockTime = 0;
+			stream.ReadWrite(ref lockTime);
+			Version = version;
+			LockTime = new LockTime(lockTime);
+		}
+
+		void WriteWithoutInputs(BitcoinStream stream)
+		{
+			var version = Version;
+			stream.ReadWrite(ref version);
+			VarInt.StaticWrite(stream, 0);
+			VarInt.StaticWrite(stream, (ulong)Outputs.Count);
+			foreach (var output in Outputs)
+				output.ReadWrite(stream);
+			uint lockTime = LockTime;
+			stream.ReadWrite(ref lockTime);
+		}
+
 		// NBitcoin builds the legacy preimage in exactly one stream from this hook (Transaction.GetSignatureHash,
 		// HashVersion.Original), so writing the prefix first gives SHA256d(prefix || preimage), the node's rule.
 		protected override HashStreamBase CreateSignatureHashStream(HashVersion hashVersion)
@@ -106,7 +177,14 @@ namespace NBXplorer.Scrypt
 	{
 		readonly ScryptConsensusFactory _factory;
 		public ScryptTxOut(ScryptConsensusFactory factory) { _factory = factory; }
-		public override Money GetDustThreshold() => _factory.DustThreshold;
+		public override Money GetDustThreshold()
+		{
+			if (_factory.DustRelayFee is not FeeRate fee)
+				return _factory.DustThreshold;
+			// Bitcoin's GetDustThreshold (policy.cpp) at the coin's own rate: the output plus the input that spends it.
+			int inputSize = 32 + 4 + 1 + 4 + (ScriptPubKey.IsScriptType(ScriptType.Witness) ? 107 / 4 : 107);
+			return fee.GetFee(inputSize + this.GetSerializedSize());
+		}
 		public override ConsensusFactory GetConsensusFactory() => _factory;
 	}
 

@@ -10,7 +10,7 @@ Scrypto Pay Server accepts and upstream does not index. Everything else is upstr
 | Dingocoin | `DINGO` | `dingo` | Defined and tested; indexed a live mainnet node |
 | Luckycoin | `LKY` | `lky` | Defined and tested against real mainnet blocks and signatures |
 | Bellscoin | | | Planned |
-| Junkcoin | | | Planned |
+| Junkcoin | `JKC` | `jkc` | Defined and tested against real mainnet blocks |
 
 The codes and chain names of the planned coins are set when their definitions land.
 
@@ -26,6 +26,7 @@ The coin code lives in its own files, so that taking a new upstream release mean
 * `NBXplorer.Client/Scrypt/`: the coin definitions and the shared code they use.
 * `NBXplorer.Client/NBXplorerNetworkProvider.<Coin>.cs`: one file per coin that registers it with the explorer.
 * `NBXplorer.Client/NBXplorerNetworkProvider.cs`: one `Init<Coin>` line per coin.
+* `NBXplorer.Client/NBXplorerNetwork.cs` and `NBXplorer/Backend/Indexer.cs`: a per-chain user agent suffix (Junkcoin).
 * `NBXplorer.Scrypt.Tests/`: fast tests for the coins, with real mainnet blocks as fixtures.
 * `NBXplorer.sln`, `docs/configuration-reference.md` and this page.
 
@@ -39,10 +40,12 @@ All four coins are merge-mined (AuxPoW) Dogecoin-family chains. The shared conse
 * **No `sendaddrv2`.** From protocol 70016 NBitcoin sends `sendaddrv2` before `verack`. Nodes built on Bitcoin Core
   0.14 count that as misbehaviour on every connection, and enough reconnects get the explorer banned, so the factory
   turns addrv2 off.
-* **Dust and fee limits per coin.** The dust threshold, minimum relay fee and maximum fee come from the coin
+* **Dust and fee limits per coin.** The dust threshold (flat, or Bitcoin's fee-rate rule at the coin's rate), minimum relay fee and maximum fee come from the coin
   definition. The maximum fee rate is kept low enough that `FeeRate.GetFee` cannot overflow on a large transaction.
 * **A signature hash prefix per network.** A coin can hash 32 bytes before Bitcoin's legacy signature preimage.
   Luckycoin needs it; the transaction refuses segwit signature hashes when a prefix is set.
+* **Transactions without inputs.** Written without a witness, an empty input list reads like a segwit marker. If
+  the witness reading fails, the parser reads the transaction again as one with no inputs (Junkcoin's first HogEx).
 * **Witness on or off per coin.** For a coin without segwit, the explorer refuses segwit and taproot derivation
   schemes and only tracks legacy wallets.
 
@@ -76,6 +79,28 @@ All four coins are merge-mined (AuxPoW) Dogecoin-family chains. The shared conse
 * Dust is 0.01 LKY (the soft limit); the minimum relay fee is 0.001 LKY per kB.
 * Maximum amount is 20 million LKY, the node's per-transaction bound. There is no supply cap.
 * Wallets use coin type `0'` on mainnet, as Sparrow-Scrypt does, and `1'` on test networks.
+
+### Junkcoin (`Junkcoin.cs`)
+
+* Parameters are taken from Junkcoin Core 4.0.3.1 (`Junkcoin-Foundation/junkcoin`) `chainparams.cpp`; the
+  explorer requires node version 4.0.3, the release required before the segwit height.
+* **Litecoin's codebase with Dogecoin's header.** Version 4 is Litecoin Core 0.21.4 with MWEB, plus the AuxPoW
+  header (chain id `0x2020`, merge-mined from block 173,004). Segwit, taproot and MWEB are active on mainnet.
+* **MWEB.** A peer that does not ask for MWEB gets blocks without MWEB data, as the indexer takes Litecoin's. The
+  HogEx at the end of each block is an ordinary transaction then. The first one (block 1,165,000) has no inputs; see
+  the shared code above.
+* **Peer filter.** Junkcoin nodes drop any peer whose user agent names neither `JKC:3.1.1` nor `JunkcoinCore:4.`.
+  The indexer appends ` (JunkcoinCore:4.0 compatible)` to its own `NBXplorer-...` agent for this chain only, so
+  it is kept and can still find itself in the node's peer list.
+* **Shared magic and ports.** Mainnet's magic is Litecoin's and Luckycoin's; testnet and regtest share one magic and
+  one port; P2P and RPC default to the same port (9771), so a node must set one of them.
+* **Bitcoin look-alikes.** Junkcoin uses Bitcoin's xpub and P2SH byte, like Luckycoin: one xpub string and one `3...`
+  address are valid on Bitcoin, Luckycoin and Junkcoin. P2PKH addresses start with `7`; bech32 uses `jc`.
+* Dust follows Bitcoin's rule at 30 sat/vB (5,460 sat for P2PKH); the minimum relay fee is 1 sat/vB. Signatures use
+  Bitcoin's hash.
+* Maximum amount is 54 million JKC, the node's per-amount bound. There is no supply cap.
+* Wallets use coin type `0'` on mainnet, as Sparrow-Scrypt does, and `1'` on test networks. Testnet and regtest
+  take `tpub` keys, as Sparrow-Scrypt does, where the node itself uses Dogecoin's `dgub`.
 
 ## Build and test
 

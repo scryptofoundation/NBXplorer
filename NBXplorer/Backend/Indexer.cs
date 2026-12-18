@@ -281,7 +281,7 @@ namespace NBXplorer.Backend
 			State = BitcoinDWaiterState.NotStarted;
 			using (var handshakeTimeout = CancellationTokenSource.CreateLinkedTokenSource(token))
 			{
-				var userAgent = "NBXplorer-" + RandomUtils.GetInt64();
+				var userAgent = "NBXplorer-" + RandomUtils.GetInt64() + network.UserAgentSuffix;
 				var nodeParams = new NodeConnectionParameters()
 				{
 					UserAgent = userAgent,

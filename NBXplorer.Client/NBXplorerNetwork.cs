@@ -105,6 +105,13 @@ namespace NBXplorer
 		} = 288;
 		public KeyPath CoinType { get; internal set; }
 
+		/// <summary>
+		/// Text appended to the P2P user agent, for nodes that drop peers whose user agent does not name their
+		/// software (Junkcoin). The agent keeps its unique "NBXplorer-..." start, by which the indexer finds itself
+		/// in the node's peer list.
+		/// </summary>
+		public string UserAgentSuffix { get; internal set; }
+
 		public override string ToString()
 		{
 			return CryptoCode.ToString();
