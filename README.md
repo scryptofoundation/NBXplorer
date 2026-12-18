@@ -1,4 +1,7 @@
-# NBXplorer
+# NBXplorer (Scrypto Foundation fork)
+
+> [!NOTE]
+> This is the Scrypto Foundation fork of [NBXplorer](https://github.com/dgarage/NBXplorer), used by Scrypto Pay Server. It adds the merge-mined Scrypt coins Dingocoin, Luckycoin, Bellscoin and Junkcoin (Dingocoin so far; the others are planned) and is otherwise upstream NBXplorer. The fork's work is on the `scrypt` branch. See [docs/Scrypt.md](docs/Scrypt.md) for what it changes, how to test it and how to add a coin. The badges below are upstream's.
 
 [![NuGet](https://img.shields.io/nuget/v/NBxplorer.Client.svg)](https://www.nuget.org/packages/NBxplorer.Client)
 [![Docker pulls](https://img.shields.io/docker/pulls/nicolasdorier/nbxplorer.svg)](https://hub.docker.com/r/nicolasdorier/nbxplorer/)
@@ -20,6 +23,7 @@ Start at the [documentation index](docs/README.md), or go directly to:
 * [REST API reference](https://btcpayserver.github.io/NBXplorer/) for endpoints and schemas
 * [PostgreSQL schema](docs/Postgres-Schema.md) for direct database access
 * [Contributing](CONTRIBUTING.md) for building, testing, and adding chain support
+* [Scrypto Foundation fork](docs/Scrypt.md) for the added Scrypt coins
 
 ## Typical workflow
 

@@ -34,3 +34,7 @@ The REST API is the stable integration boundary. Applications that query the dat
 ## Contribute
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md) to build NBXplorer, run its tests, or add support for another chain.
+
+## Scrypto Foundation fork
+
+The [fork page](Scrypt.md) lists the Scrypt coins this fork adds, what it changes in NBXplorer, and how to test it and add a coin.
