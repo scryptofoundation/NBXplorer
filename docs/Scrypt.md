@@ -9,10 +9,8 @@ Scrypto Pay Server accepts and upstream does not index. Everything else is upstr
 |---|---|---|---|
 | Dingocoin | `DINGO` | `dingo` | Defined and tested; indexed a live mainnet node |
 | Luckycoin | `LKY` | `lky` | Defined and tested against real mainnet blocks and signatures |
-| Bellscoin | | | Planned |
+| Bellscoin | `BELLS` | `bells` | Defined and tested against real mainnet blocks |
 | Junkcoin | `JKC` | `jkc` | Defined and tested against real mainnet blocks |
-
-The codes and chain names of the planned coins are set when their definitions land.
 
 Turn a coin on like any upstream chain, with the `chains` setting and the per-chain node settings, for example
 `NBXPLORER_CHAINS=dingo`, `NBXPLORER_DINGORPCURL`, `NBXPLORER_DINGONODEENDPOINT`. See the
@@ -105,12 +103,36 @@ All four coins are merge-mined (AuxPoW) Dogecoin-family chains. The shared conse
 * Wallets use coin type `0'` on mainnet, as Sparrow-Scrypt does, and `1'` on test networks. Testnet and regtest
   take `tpub` keys, as Sparrow-Scrypt does, where the node itself uses Dogecoin's `dgub`.
 
+### Bellscoin (`Bellscoin.cs`)
+
+* Parameters are taken from Bells Core 3.1.1-rc2 (`BellsChain/bellscoin`, commit `55a426dd`)
+  `kernel/chainparams.cpp`; the explorer requires node version 3.0.0 (`getnetworkinfo` version 30000), which most
+  of mainnet runs.
+* **Bitcoin Core 28 with Namecoin's AuxPoW.** Merge-mined from block 144,000 with chain id 16 (`0x2010` with the
+  BIP9 bits). The parent chain's coinbase may carry a witness. Segwit is active from 144,000 and taproot script
+  rules on every block; wallets are native segwit (`bel1...`).
+* **The `D...` collision.** Bellscoin's P2SH byte (30) is Dogecoin's and Dingocoin's P2PKH byte, so a Dogecoin
+  address parses as a Bellscoin P2SH that nobody can spend. Applications should refuse base58 P2SH destinations on
+  Bellscoin; the coin definition cannot tell the two apart. P2PKH addresses start with `B`.
+* **Dogecoin's extended keys.** Mainnet uses `dgub`/`dgpv`, so one extended key string is valid on Dogecoin,
+  Dingocoin and Bellscoin. Testnet and regtest take `tpub`, as Sparrow-Scrypt does.
+* **Shared genesis and magic.** Mainnet and testnet share the genesis block; block 1 tells them apart. Regtest uses
+  Bitcoin's regtest magic and ports with its own genesis, so the chain check refuses a Bitcoin regtest node.
+* The code is `BELLS`: the unit is BEL, which exchanges use for Bella Protocol.
+* Dust and fees are Bitcoin Core's: 546 sat for P2PKH, 294 for P2WPKH, minimum relay fee 1 sat/vB. Signatures use
+  Bitcoin's hash.
+* Maximum amount is 92 million BEL, the node's per-amount bound. There is no supply cap.
+* Wallets use coin type `762'` on mainnet (SLIP-44, as Sparrow-Scrypt does) and `1'` on test networks. The RPC
+  port is 8332 on mainnet in 3.1.1 (version 4 moves it to 19918), so set it explicitly.
+* The node's cookie file is looked up in the `Bells` data directory.
+
 ### Start-up chain check
 
-Several chains share a magic (Litecoin, Luckycoin and Junkcoin mainnet; Dogecoin, Luckycoin and Junkcoin testnet) or
-a genesis (Dogecoin and Dingocoin mainnet; Junkcoin mainnet and testnet). A node of the wrong one completes the P2P
-handshake, so the indexer checks the node itself before it indexes. For Litecoin, Dogecoin, Dingocoin, Luckycoin
-and Junkcoin (`CheckChainIdentity`):
+Several chains share a magic (Litecoin, Luckycoin and Junkcoin mainnet; Dogecoin, Luckycoin and Junkcoin testnet;
+Bitcoin and Bellscoin regtest) or a genesis (Dogecoin and Dingocoin mainnet; Junkcoin mainnet and testnet;
+Bellscoin mainnet and testnet). A node of the wrong one completes the P2P handshake, so the indexer checks the node
+itself before it indexes. For Litecoin, Dogecoin, Dingocoin, Luckycoin, Junkcoin and Bellscoin
+(`CheckChainIdentity`):
 
 * the RPC node's genesis must be the chain's, and its block 1 must match where the genesis is shared;
 * the P2P peer must be the RPC node: the RPC node has to list the explorer's own user agent among its peers.

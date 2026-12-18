@@ -24,10 +24,13 @@ namespace NBXplorer.Scrypt.Tests
 			uint256.Parse("cf2f78756f0fa64bc4ce80e6d500661cc4c20f2be28c7d859467dceb0adfa2de"));
 		static readonly FakeNode Junkcoin = new("JKC main", Scrypt.Junkcoin.Instance.Mainnet.GenesisHash, Scrypt.Junkcoin.MainnetBlock1);
 		static readonly FakeNode JunkcoinTest = new("JKC test", Scrypt.Junkcoin.Instance.Testnet.GenesisHash, Scrypt.Junkcoin.TestnetBlock1);
+		static readonly FakeNode Bellscoin = new("BELLS main", Scrypt.Bellscoin.Instance.Mainnet.GenesisHash, Scrypt.Bellscoin.MainnetBlock1);
+		// a Bells testnet node: the mainnet genesis and any other block 1
+		static readonly FakeNode BellscoinTest = new("BELLS test", Scrypt.Bellscoin.Instance.Testnet.GenesisHash, uint256.One);
 
 		static readonly Dictionary<string, FakeNode> Own = new()
 		{
-			["LTC"] = Litecoin, ["DOGE"] = Dogecoin, ["DINGO"] = Dingocoin, ["LKY"] = Luckycoin, ["JKC"] = Junkcoin
+			["LTC"] = Litecoin, ["DOGE"] = Dogecoin, ["DINGO"] = Dingocoin, ["LKY"] = Luckycoin, ["JKC"] = Junkcoin, ["BELLS"] = Bellscoin
 		};
 
 		static NBXplorerNetwork Explorer(string code, ChainName chain = null) =>
@@ -42,6 +45,7 @@ namespace NBXplorer.Scrypt.Tests
 		[InlineData("DINGO")]
 		[InlineData("LKY")]
 		[InlineData("JKC")]
+		[InlineData("BELLS")]
 		public async Task AcceptsItsOwnNodeAndRefusesEveryOther(string code)
 		{
 			var network = Explorer(code);
@@ -69,6 +73,9 @@ namespace NBXplorer.Scrypt.Tests
 			Assert.Contains("block 1", await Check(Explorer("JKC"), JunkcoinTest));
 			Assert.Contains("block 1", await Check(Explorer("JKC", ChainName.Testnet), Junkcoin));
 			Assert.Null(await Check(Explorer("JKC", ChainName.Testnet), JunkcoinTest));
+			// Bellscoin mainnet and testnet: one genesis
+			Assert.Equal(Bellscoin.Genesis, BellscoinTest.Genesis);
+			Assert.Contains("block 1", await Check(Explorer("BELLS"), BellscoinTest));
 		}
 
 		[Fact]

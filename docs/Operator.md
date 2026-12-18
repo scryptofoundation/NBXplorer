@@ -146,6 +146,7 @@ Bitcoin is NBXplorer's primary supported chain. The server also contains network
 
 * Althash
 * Argoneum
+* Bellscoin (`BELLS`, this fork only; see [Scrypt.md](Scrypt.md))
 * Bitcoin Cash (`BCH`)
 * Bitcoin Gold (`BTG`)
 * Bitcore

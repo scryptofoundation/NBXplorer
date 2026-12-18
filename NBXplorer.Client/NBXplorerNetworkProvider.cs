@@ -1,4 +1,4 @@
-﻿using NBitcoin;
+using NBitcoin;
 using System.Collections.Generic;
 
 namespace NBXplorer
@@ -17,6 +17,7 @@ namespace NBXplorer
 			InitDingocoin(networkType);
 			InitLuckycoin(networkType);
 			InitJunkcoin(networkType);
+			InitBellscoin(networkType);
 			InitDigiByte(networkType);
 			InitBCash(networkType);
 			InitGroestlcoin(networkType);
