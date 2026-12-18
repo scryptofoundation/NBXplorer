@@ -8,7 +8,7 @@ Scrypto Pay Server accepts and upstream does not index. Everything else is upstr
 | Coin | Code | Chain name | Status |
 |---|---|---|---|
 | Dingocoin | `DINGO` | `dingo` | Defined and tested; indexed a live mainnet node |
-| Luckycoin | | | Planned |
+| Luckycoin | `LKY` | `lky` | Defined and tested against real mainnet blocks and signatures |
 | Bellscoin | | | Planned |
 | Junkcoin | | | Planned |
 
@@ -41,6 +41,8 @@ All four coins are merge-mined (AuxPoW) Dogecoin-family chains. The shared conse
   turns addrv2 off.
 * **Dust and fee limits per coin.** The dust threshold, minimum relay fee and maximum fee come from the coin
   definition. The maximum fee rate is kept low enough that `FeeRate.GetFee` cannot overflow on a large transaction.
+* **A signature hash prefix per network.** A coin can hash 32 bytes before Bitcoin's legacy signature preimage.
+  Luckycoin needs it; the transaction refuses segwit signature hashes when a prefix is set.
 * **Witness on or off per coin.** For a coin without segwit, the explorer refuses segwit and taproot derivation
   schemes and only tracks legacy wallets.
 
@@ -56,6 +58,24 @@ All four coins are merge-mined (AuxPoW) Dogecoin-family chains. The shared conse
 * Maximum supply is set to 10 billion, so amounts above Bitcoin's 21 million pass the PSBT amount bound.
 * Wallets use coin type `3'` on mainnet (Dogecoin's; SLIP-44 has no Dingocoin entry) and `1'` on test networks.
 * The node's cookie file is looked up in the `Dingocoin` data directory.
+
+### Luckycoin (`Luckycoin.cs`)
+
+* Parameters are taken from Luckycoin Core 5.0.1 `chainparams.cpp`; the explorer requires node version 5.0.1,
+  the mandatory release.
+* **Signatures commit to a chain id.** From height 276,500 the node hashes `LUCKYCOIN_REVIVAL` (a uint256) before
+  every legacy signature preimage. Mainnet is far past that height, so its transactions always sign and verify with
+  the prefix. Regtest and the private testnet stay below it and use Bitcoin's hash. The tests check a real mainnet
+  signature that verifies only with the prefix, and a PSBT signed on mainnet that fails under Bitcoin's hash.
+* **Shared magic.** Mainnet's magic is Litecoin's and testnet's is Dogecoin testnet's, so the handshake cannot tell
+  them apart. Wire each chain to its own node.
+* **Bitcoin look-alikes.** Luckycoin uses Bitcoin's xpub and P2SH byte, so one xpub string and one `3...` address
+  are valid on both chains. P2PKH addresses start with `L` and are not valid Litecoin addresses.
+* Merge-mined (AuxPoW) with chain id `0x2013`. The test blocks around height 176,000 carry the chain id without an AuxPoW proof; later ones carry both.
+* No segwit; the bech32 prefixes `lky` and `tlky` only keep `bc1` addresses out.
+* Dust is 0.01 LKY (the soft limit); the minimum relay fee is 0.001 LKY per kB.
+* Maximum amount is 20 million LKY, the node's per-transaction bound. There is no supply cap.
+* Wallets use coin type `0'` on mainnet, as Sparrow-Scrypt does, and `1'` on test networks.
 
 ## Build and test
 

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NBitcoin;
 using NBitcoin.Altcoins;
+using NBitcoin.Crypto;
 using NBitcoin.Protocol;
 
 namespace NBXplorer.Scrypt
@@ -12,15 +13,23 @@ namespace NBXplorer.Scrypt
 	/// </summary>
 	public class ScryptConsensusFactory : ConsensusFactory
 	{
-		public ScryptConsensusFactory(bool supportWitness, Money dustThreshold, FeeRate minRelayTxFee, FeeRate maxTxFee)
+		public ScryptConsensusFactory(bool supportWitness, Money dustThreshold, FeeRate minRelayTxFee, FeeRate maxTxFee,
+			byte[] signatureHashPrefix = null)
 		{
+			if (signatureHashPrefix is not null && signatureHashPrefix.Length != 32)
+				throw new System.ArgumentException("The signature hash prefix is a serialized uint256", nameof(signatureHashPrefix));
 			SupportWitness = supportWitness;
 			DustThreshold = dustThreshold;
 			MinRelayTxFee = minRelayTxFee;
 			MaxTxFee = maxTxFee;
+			SignatureHashPrefix = signatureHashPrefix;
 		}
 
 		public bool SupportWitness { get; }
+		/// <summary>
+		/// 32 bytes hashed before the legacy signature preimage (Luckycoin's chain id), or null for Bitcoin's hash.
+		/// </summary>
+		public byte[] SignatureHashPrefix { get; }
 		/// <summary>The coin's own dust rule: outputs below this are not relayed.</summary>
 		public Money DustThreshold { get; }
 		public FeeRate MinRelayTxFee { get; }
@@ -68,9 +77,29 @@ namespace NBXplorer.Scrypt
 #pragma warning disable CS0618 // Type or member is obsolete: the factory is the one that creates these
 	public class ScryptTransaction : Transaction
 	{
-		readonly ConsensusFactory _factory;
-		public ScryptTransaction(ConsensusFactory factory) { _factory = factory; }
+		readonly ScryptConsensusFactory _factory;
+		public ScryptTransaction(ScryptConsensusFactory factory) { _factory = factory; }
 		public override ConsensusFactory GetConsensusFactory() => _factory;
+
+		// NBitcoin builds the legacy preimage in exactly one stream from this hook (Transaction.GetSignatureHash,
+		// HashVersion.Original), so writing the prefix first gives SHA256d(prefix || preimage), the node's rule.
+		protected override HashStreamBase CreateSignatureHashStream(HashVersion hashVersion)
+		{
+			var stream = base.CreateSignatureHashStream(hashVersion);
+			if (_factory.SignatureHashPrefix is byte[] prefix && hashVersion == HashVersion.Original)
+				stream.Write(prefix, 0, prefix.Length);
+			return stream;
+		}
+
+		public override uint256 GetSignatureHash(Script scriptCode, int nIn, SigHash nHashType, TxOut spentOutput,
+			HashVersion sigversion, PrecomputedTransactionData precomputedTransactionData)
+		{
+			// The node prefixes the BIP143 preimage too, which the hook above does not cover; refuse rather than sign
+			// wrongly. Luckycoin, the one prefixed chain, has no segwit.
+			if (_factory.SignatureHashPrefix is not null && sigversion != HashVersion.Original)
+				throw new System.NotSupportedException("This chain prefixes legacy signature hashes and has no segwit");
+			return base.GetSignatureHash(scriptCode, nIn, nHashType, spentOutput, sigversion, precomputedTransactionData);
+		}
 	}
 
 	public class ScryptTxOut : TxOut

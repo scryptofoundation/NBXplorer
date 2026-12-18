@@ -15,6 +15,7 @@ namespace NBXplorer
 			InitDogecoin(networkType);
 			InitPepecoin(networkType);
 			InitDingocoin(networkType);
+			InitLuckycoin(networkType);
 			InitDigiByte(networkType);
 			InitBCash(networkType);
 			InitGroestlcoin(networkType);

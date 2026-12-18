@@ -159,6 +159,7 @@ Bitcoin is NBXplorer's primary supported chain. The server also contains network
 * GoByte
 * Groestlcoin
 * Litecoin
+* Luckycoin (`LKY`, this fork only; see [Scrypt.md](Scrypt.md))
 * Monacoin
 * MonetaryUnit
 * Monoeci
