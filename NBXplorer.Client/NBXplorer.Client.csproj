@@ -4,7 +4,7 @@
 		<TargetFrameworks>net10.0;netstandard2.1</TargetFrameworks>
 		<Company>Digital Garage</Company>
 		<!-- Scrypto fork: upstream 5.0.14 plus the Scrypt coins; the server takes it from its own folder feed -->
-		<Version>5.0.14-scrypt.1</Version>
+		<Version>5.0.14-scrypt.2</Version>
 		<Copyright>Copyright © Digital Garage 2017</Copyright>
 		<Description>Client API for the minimalist HD Wallet Tracker NBXplorer</Description>
 		<PackageIcon>Bitcoin.png</PackageIcon>
