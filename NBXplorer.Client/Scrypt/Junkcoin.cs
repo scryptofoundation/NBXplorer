@@ -112,9 +112,10 @@ namespace NBXplorer.Scrypt
 				.SetBase58Bytes(Base58Type.EXT_SECRET_KEY, new byte[] { 0x04, 0x88, 0xAD, 0xE4 })
 				// fb c0 b6 db (L164-167), Litecoin mainnet's magic
 				.SetMagic(0xdbb6c0fb)
-				// P2P and RPC share 9771 by default (L168, chainparamsbase.cpp:47): nodes must set one of them.
+				// P2P and RPC both default to 9771 (L168, chainparamsbase.cpp:47), so a working node sets one of them;
+				// the Scrypto node bundle keeps P2P on 9771 and moves RPC to 9772.
 				.SetPort(9771)
-				.SetRPCPort(9771)
+				.SetRPCPort(9772)
 				.SetName("jkc-main")
 				.AddAlias("jkc-mainnet")
 				.AddAlias("junkcoin-mainnet")

@@ -28,6 +28,8 @@ namespace NBXplorer.Scrypt.Tests
 			Assert.Equal("JKC", Junkcoin.Instance.CryptoCode);
 			Assert.Equal(0xdbb6c0fbu, Main.Magic);
 			Assert.Equal(9771, Main.DefaultPort);
+			// the bundle's RPC port: the node's own default equals the P2P port
+			Assert.Equal(9772, Main.RPCPort);
 			var merkle = Main.GetGenesis().Header.HashMerkleRoot.ToString();
 			Assert.StartsWith("3de124b0", merkle);
 			Assert.EndsWith("aca1dbc8", merkle);
