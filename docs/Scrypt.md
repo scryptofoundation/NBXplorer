@@ -26,7 +26,10 @@ The coin code lives in its own files, so that taking a new upstream release mean
 * `NBXplorer.Client/Scrypt/`: the coin definitions and the shared code they use.
 * `NBXplorer.Client/NBXplorerNetworkProvider.<Coin>.cs`: one file per coin that registers it with the explorer.
 * `NBXplorer.Client/NBXplorerNetworkProvider.cs`: one `Init<Coin>` line per coin.
-* `NBXplorer.Client/NBXplorerNetwork.cs` and `NBXplorer/Backend/Indexer.cs`: a per-chain user agent suffix (Junkcoin).
+* `NBXplorer.Client/NBXplorerNetwork.cs`, `NBXplorer/Backend/Indexer.cs` and `NBXplorer/Configuration/RPCArgs.cs`:
+  a per-chain user agent suffix (Junkcoin) and the start-up chain check below.
+* `NBXplorerNetworkProvider.Litecoin.cs` and `.Dogecoin.cs`: the chain check turned on for the two upstream chains
+  that share a magic or genesis with the added ones.
 * `NBXplorer.Scrypt.Tests/`: fast tests for the coins, with real mainnet blocks as fixtures.
 * `NBXplorer.sln`, `docs/configuration-reference.md` and this page.
 
@@ -54,7 +57,7 @@ All four coins are merge-mined (AuxPoW) Dogecoin-family chains. The shared conse
 * Parameters are taken from Dingocoin Core 1.18 `chainparams.cpp`; the explorer requires node version 1.18.0 or
   newer (`MinRPCVersion`), since older nodes cannot follow the chain past the 1.18 hard fork.
 * Mainnet shares Dogecoin's genesis block and address prefixes (`D...` addresses). Block 1 differs, and the
-  definition records its hash. A start-up check that the node serves that block is still to come.
+  definition records its hash. The start-up chain check (below) refuses a Dogecoin node by it.
 * No segwit. The bech32 prefixes `dingo` and `tdingo` are set only so that Bitcoin `bc1` addresses are not
   accepted as Dingocoin.
 * Dust is 1 DINGO; the minimum relay fee is 1 DINGO per kB.
@@ -101,6 +104,19 @@ All four coins are merge-mined (AuxPoW) Dogecoin-family chains. The shared conse
 * Maximum amount is 54 million JKC, the node's per-amount bound. There is no supply cap.
 * Wallets use coin type `0'` on mainnet, as Sparrow-Scrypt does, and `1'` on test networks. Testnet and regtest
   take `tpub` keys, as Sparrow-Scrypt does, where the node itself uses Dogecoin's `dgub`.
+
+### Start-up chain check
+
+Several chains share a magic (Litecoin, Luckycoin and Junkcoin mainnet; Dogecoin, Luckycoin and Junkcoin testnet) or
+a genesis (Dogecoin and Dingocoin mainnet; Junkcoin mainnet and testnet). A node of the wrong one completes the P2P
+handshake, so the indexer checks the node itself before it indexes. For Litecoin, Dogecoin, Dingocoin, Luckycoin
+and Junkcoin (`CheckChainIdentity`):
+
+* the RPC node's genesis must be the chain's, and its block 1 must match where the genesis is shared;
+* the P2P peer must be the RPC node: the RPC node has to list the explorer's own user agent among its peers.
+
+If either fails, the indexer logs why and retries, and indexes nothing. Dingocoin regtest is byte-identical to
+Dogecoin regtest, so nothing tells those two apart.
 
 ## Build and test
 
